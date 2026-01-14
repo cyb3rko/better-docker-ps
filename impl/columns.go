@@ -213,6 +213,8 @@ func ColStatus(ctx *cli.PSContext, allData []docker.ContainerSchema, cont *docke
 		return []string{"STATUS"}
 	}
 
+	cont.Status = shortenTimeUnits(cont.Status)
+
 	if !ctx.Opt.OutputColor {
 		return []string{cont.Status}
 	}
@@ -1045,6 +1047,35 @@ func stateColor(state docker.ContainerState, value string) string {
 		return termext.Yellow(value)
 	case docker.StateDead:
 		return termext.Red(value)
+	}
+	return value
+}
+
+func shortenTimeUnits(value string) string {
+	suffix := ""
+	if strings.HasSuffix(value, "seconds") || strings.HasSuffix(value, "second") {
+		suffix = "s"
+	}
+	if strings.HasSuffix(value, "hours") || strings.HasSuffix(value, "hour") {
+		suffix = "h"
+	}
+	if strings.HasSuffix(value, "minute") {
+		suffix = " min"
+	}
+	if strings.HasSuffix(value, "minutes") {
+		suffix = " mins"
+	}
+	if strings.HasSuffix(value, "weeks") || strings.HasSuffix(value, "week") {
+		suffix = "w"
+	}
+	if strings.HasSuffix(value, "months") || strings.HasSuffix(value, "month") {
+		suffix = " mon"
+	}
+	if strings.HasSuffix(value, "years") || strings.HasSuffix(value, "year") {
+		suffix = "y"
+	}
+	if suffix != "" {
+		value = value[:strings.LastIndex(value, " ")] + suffix
 	}
 	return value
 }
