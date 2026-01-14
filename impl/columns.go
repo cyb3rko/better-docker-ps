@@ -111,7 +111,7 @@ func ColImageTag(ctx *cli.PSContext, allData []docker.ContainerSchema, cont *doc
 
 func ColCommand(ctx *cli.PSContext, allData []docker.ContainerSchema, cont *docker.ContainerSchema) []string {
 	if cont == nil {
-		return []string{"COMMAND"}
+		return []string{"CMD"}
 	}
 
 	cmd := cont.Command
@@ -126,7 +126,7 @@ func ColCommand(ctx *cli.PSContext, allData []docker.ContainerSchema, cont *dock
 
 func ColShortCommand(ctx *cli.PSContext, allData []docker.ContainerSchema, cont *docker.ContainerSchema) []string {
 	if cont == nil {
-		return []string{"COMMAND"}
+		return []string{"CMD"}
 	}
 
 	spl := strings.Split(cont.Command, " ")
@@ -156,9 +156,9 @@ func ColCreatedAt(ctx *cli.PSContext, allData []docker.ContainerSchema, cont *do
 			if hdr == "Z UTC" {
 				hdr = "UTC"
 			}
-			return []string{"CREATED AT (" + hdr + ")"}
+			return []string{"CREATION (" + hdr + ")"}
 		} else {
-			return []string{"CREATED AT"}
+			return []string{"CREATION"}
 		}
 	}
 
@@ -307,7 +307,7 @@ func ColPortsPublished(ctx *cli.PSContext, allData []docker.ContainerSchema, con
 
 func ColPortsPublishedShort(ctx *cli.PSContext, allData []docker.ContainerSchema, cont *docker.ContainerSchema) []string {
 	if cont == nil {
-		return []string{"PUBLISHED PORTS"}
+		return []string{"XTERNAL PORTS"}
 	}
 
 	pubPortLenMax := ctx.GetIntFromCache("Printer::Ports::port_pub_length", func() int {
@@ -350,7 +350,7 @@ func ColPortsPublishedShort(ctx *cli.PSContext, allData []docker.ContainerSchema
 
 func ColPortsPublishedLong(ctx *cli.PSContext, allData []docker.ContainerSchema, cont *docker.ContainerSchema) []string {
 	if cont == nil {
-		return []string{"PUBLISHED PORTS"}
+		return []string{"XTERNAL PORTS"}
 	}
 
 	iplenMax := ctx.GetIntFromCache("Printer::Ports::ip_length", func() int {

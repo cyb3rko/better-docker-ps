@@ -53,7 +53,7 @@ func DefaultCLIOptions() Options {
 		Verbose:          false,
 		OutputColor:      termext.SupportsColors(),
 		TimeZone:         time.Local,
-		TimeFormatHeader: "Z07:00 MST",
+		TimeFormatHeader: "Z07:00MST",
 		TimeFormat:       "2006-01-02 15:04:05",
 		Socket:           "auto",
 		Input:            nil,
