@@ -137,7 +137,15 @@ func Print(ctx *cli.PSContext, data []docker.ContainerSchema, cols []ColFun) {
 }
 
 func RealStrLen(cell string) int {
-	return len([]rune(termext.CleanString(cell)))
+	cleanedStr := termext.CleanString(cell)
+	emojiWidth := ".."
+	cleanedStr = strings.ReplaceAll(cleanedStr, "🏗️", emojiWidth)
+	cleanedStr = strings.ReplaceAll(cleanedStr, "✅", emojiWidth)
+	cleanedStr = strings.ReplaceAll(cleanedStr, "🔁", emojiWidth)
+	cleanedStr = strings.ReplaceAll(cleanedStr, "⏹️", emojiWidth)
+	cleanedStr = strings.ReplaceAll(cleanedStr, "⏸️", emojiWidth)
+	cleanedStr = strings.ReplaceAll(cleanedStr, "🪦", emojiWidth)
+	return len([]rune(cleanedStr))
 }
 
 func TermStrPadRight(str string, pad string, padlen int) string {

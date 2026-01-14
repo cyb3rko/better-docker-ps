@@ -186,6 +186,11 @@ func ColState(ctx *cli.PSContext, allData []docker.ContainerSchema, cont *docker
 
 	strstate := "[" + strings.ToUpper(string(cont.State)) + "]"
 
+	// TODO: check if emojis are printable
+	if true {
+		return []string{stateSymbols(cont.State, strstate)}
+	}
+
 	if !ctx.Opt.OutputColor {
 		return []string{strstate}
 	}
@@ -996,6 +1001,24 @@ func parseTableDef(fmt string) []printer.ColFun {
 		}
 	}
 	return columns1
+}
+
+func stateSymbols(state docker.ContainerState, value string) string {
+	switch state {
+	case docker.StateCreated:
+		return "🏗️"
+	case docker.StateRunning:
+		return "✅"
+	case docker.StateRestarting:
+		return "🔁"
+	case docker.StateExited:
+		return "⏹️"
+	case docker.StatePaused:
+		return "⏸️"
+	case docker.StateDead:
+		return "🪦"
+	}
+	return value
 }
 
 func stateColor(state docker.ContainerState, value string) string {
