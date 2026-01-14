@@ -163,6 +163,18 @@ func ColCreatedAt(ctx *cli.PSContext, allData []docker.ContainerSchema, cont *do
 	}
 
 	ts := time.Unix(cont.Created, 0)
+	tsYear, tsMonth, tsDay := time.Now().Date()
+	todayYear, todayMonth, todayDay := ts.Date()
+
+	// if local timezone is configured
+	if ctx.Opt.TimeZone == time.Local {
+		// if container created today, just print 'Today hh:mm:ss'
+		if tsYear == todayYear && tsMonth == todayMonth && tsDay == todayDay {
+			if strings.HasPrefix(ctx.Opt.TimeFormat, "2006-01-02 ") {
+				return []string{"Today " + ts.In(ctx.Opt.TimeZone).Format("15:04:05")}
+			}
+		}
+	}
 
 	return []string{ts.In(ctx.Opt.TimeZone).Format(ctx.Opt.TimeFormat)}
 }
