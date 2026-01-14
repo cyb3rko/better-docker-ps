@@ -163,15 +163,26 @@ func ColCreatedAt(ctx *cli.PSContext, allData []docker.ContainerSchema, cont *do
 	}
 
 	ts := time.Unix(cont.Created, 0)
-	tsYear, tsMonth, tsDay := time.Now().Date()
-	todayYear, todayMonth, todayDay := ts.Date()
 
 	// if local timezone is configured
 	if ctx.Opt.TimeZone == time.Local {
-		// if container created today, just print 'Today hh:mm:ss'
-		if tsYear == todayYear && tsMonth == todayMonth && tsDay == todayDay {
-			if strings.HasPrefix(ctx.Opt.TimeFormat, "2006-01-02 ") {
-				return []string{"Today " + ts.In(ctx.Opt.TimeZone).Format("15:04:05")}
+		// if timezone starts with date in default format
+		if strings.HasPrefix(ctx.Opt.TimeFormat, "2006-01-02 ") {
+			alternativePrefix := ""
+			tsYear, tsMonth, tsDay := ts.Date()
+			todayYear, todayMonth, todayDay := time.Now().Date()
+			// if container created today, just print 'Today hh:mm:ss'
+			if tsYear == todayYear && tsMonth == todayMonth && tsDay == todayDay {
+				alternativePrefix = "Today"
+			}
+			todayYear, todayMonth, todayDay = time.Now().AddDate(0, 0, -1).Date()
+			// if container created yesterday, just print 'Yesterday hh:mm:ss'
+			if tsYear == todayYear && tsMonth == todayMonth && tsDay == todayDay {
+				alternativePrefix = "Yesterday"
+			}
+			if alternativePrefix != "" {
+				newFormat := strings.Replace(ctx.Opt.TimeFormat, "2006-01-02", "", 1)
+				return []string{alternativePrefix + ts.In(ctx.Opt.TimeZone).Format(newFormat)}
 			}
 		}
 	}
