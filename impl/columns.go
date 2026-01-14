@@ -1052,32 +1052,21 @@ func stateColor(state docker.ContainerState, value string) string {
 }
 
 func shortenTimeUnits(value string) string {
-	suffix := ""
-	if strings.HasSuffix(value, "seconds") || strings.HasSuffix(value, "second") {
-		suffix = "s"
-	}
-	if strings.HasSuffix(value, "hours") || strings.HasSuffix(value, "hour") {
-		suffix = "h"
-	}
-	if strings.HasSuffix(value, "minute") {
-		suffix = " min"
-	}
-	if strings.HasSuffix(value, "minutes") {
-		suffix = " mins"
-	}
-	if strings.HasSuffix(value, "weeks") || strings.HasSuffix(value, "week") {
-		suffix = "w"
-	}
-	if strings.HasSuffix(value, "months") || strings.HasSuffix(value, "month") {
-		suffix = " mon"
-	}
-	if strings.HasSuffix(value, "years") || strings.HasSuffix(value, "year") {
-		suffix = "y"
-	}
-	if suffix != "" {
-		value = value[:strings.LastIndex(value, " ")] + suffix
-	}
-	return value
+	replacer := strings.NewReplacer(
+		" seconds", "s",
+		" second", "s",
+		"minutes", "min",
+		"minute", "min",
+		" hours", "h",
+		" hour", "h",
+		" weeks", "w",
+		" week", "w",
+		"months", "mon",
+		"month", "mon",
+		" years", "y",
+		" year", "y",
+	)
+	return replacer.Replace(value)
 }
 
 func statusColor(status string, value string) string {
