@@ -156,9 +156,9 @@ func ColCreatedAt(ctx *cli.PSContext, allData []docker.ContainerSchema, cont *do
 			if hdr == "Z UTC" {
 				hdr = "UTC"
 			}
-			return []string{"CREATION (" + hdr + ")"}
+			return []string{"CREATED (" + hdr + ")"}
 		} else {
-			return []string{"CREATION"}
+			return []string{"CREATED"}
 		}
 	}
 
