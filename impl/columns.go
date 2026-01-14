@@ -186,8 +186,7 @@ func ColState(ctx *cli.PSContext, allData []docker.ContainerSchema, cont *docker
 
 	strstate := "[" + strings.ToUpper(string(cont.State)) + "]"
 
-	// TODO: check if emojis are printable
-	if true {
+	if ctx.Opt.OutputEmoji {
 		return []string{stateSymbols(cont.State, strstate)}
 	}
 

@@ -11,6 +11,7 @@ import (
 
 	"git.blackforestbytes.com/BlackForestBytes/goext/cmdext"
 	"git.blackforestbytes.com/BlackForestBytes/goext/termext"
+	"github.com/mattn/go-runewidth"
 )
 
 type SortDirection string
@@ -27,6 +28,7 @@ type Options struct {
 	Quiet            bool
 	Verbose          bool
 	OutputColor      bool
+	OutputEmoji      bool
 	TimeZone         *time.Location
 	TimeFormat       string
 	TimeFormatHeader string
@@ -52,6 +54,7 @@ func DefaultCLIOptions() Options {
 		Quiet:            false,
 		Verbose:          false,
 		OutputColor:      termext.SupportsColors(),
+		OutputEmoji:      doesLikelySupportEmoji(),
 		TimeZone:         time.Local,
 		TimeFormatHeader: "Z07:00MST",
 		TimeFormat:       "2006-01-02 15:04:05",
@@ -84,6 +87,10 @@ func DefaultCLIOptions() Options {
 		SortDirection:    make([]SortDirection, 0),
 		WatchInterval:    nil,
 	}
+}
+
+func doesLikelySupportEmoji() bool {
+	return runewidth.StringWidth("🪦") == 2
 }
 
 func getDefaultSocket() string {
