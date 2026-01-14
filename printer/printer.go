@@ -105,13 +105,14 @@ func Print(ctx *cli.PSContext, data []docker.ContainerSchema, cols []ColFun) {
 		}
 	}
 
+	interColumnPad := "  "
 	for rowidx, row := range cells {
 
 		{
 			rowstr := ""
 			for colidx, cell := range row {
 				if colidx > 0 {
-					rowstr += "    "
+					rowstr += interColumnPad
 				}
 				if colidx == len(row)-1 {
 					rowstr += cell // do not pad last
@@ -126,7 +127,7 @@ func Print(ctx *cli.PSContext, data []docker.ContainerSchema, cols []ColFun) {
 			rowstr := ""
 			for colidx := range row {
 				if colidx > 0 {
-					rowstr += "    "
+					rowstr += interColumnPad
 				}
 				rowstr += TermStrPadRight("", "-", lens[colidx])
 			}
