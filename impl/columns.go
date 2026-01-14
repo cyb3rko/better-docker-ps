@@ -234,13 +234,13 @@ func ColPortsExposed(ctx *cli.PSContext, allData []docker.ContainerSchema, cont 
 		p2 := langext.StrPadLeft(strconv.Itoa(port.PrivatePort), " ", 5)
 
 		if port.PublicPort == 0 {
-			str := fmt.Sprintf("         %s / %s", p2, port.Type)
+			str := fmt.Sprintf("         %s/%s", p2, port.Type)
 			if _, ok := m[str]; !ok {
 				m[str] = true
 				r = append(r, str)
 			}
 		} else {
-			str := fmt.Sprintf("%s -> %s / %s", p1, p2, port.Type)
+			str := fmt.Sprintf("%s->%s/%s", p1, p2, port.Type)
 			if _, ok := m[str]; !ok {
 				m[str] = true
 				r = append(r, str)
@@ -273,7 +273,7 @@ func ColPortsPublicPart(ctx *cli.PSContext, allData []docker.ContainerSchema, co
 
 func ColPortsPublished(ctx *cli.PSContext, allData []docker.ContainerSchema, cont *docker.ContainerSchema) []string {
 	if cont == nil {
-		return []string{"PUBLISHED PORTS"}
+		return []string{"XTERNAL PORTS"}
 	}
 
 	pubPortLenMax := ctx.GetIntFromCache("Printer::Ports::port_pub_length", func() int {
@@ -286,7 +286,7 @@ func ColPortsPublished(ctx *cli.PSContext, allData []docker.ContainerSchema, con
 		return ml
 	})
 
-	privPortLenMax := ctx.GetIntFromCache("Printer::Ports::port_pub_length", func() int {
+	privPortLenMax := ctx.GetIntFromCache("Printer::Ports::port_priv_length", func() int {
 		ml := 0
 		for _, v1 := range allData {
 			for _, v2 := range v1.Ports {
@@ -303,7 +303,7 @@ func ColPortsPublished(ctx *cli.PSContext, allData []docker.ContainerSchema, con
 		p2 := langext.StrPadLeft(strconv.Itoa(port.PrivatePort), " ", privPortLenMax)
 
 		if port.PublicPort != 0 {
-			str := fmt.Sprintf("%s -> %s / %s", p1, p2, port.Type)
+			str := fmt.Sprintf("%s->%s/%s", p1, p2, port.Type)
 			if port.IsLoopback() {
 				str += " (loc)"
 			}
@@ -332,7 +332,7 @@ func ColPortsPublishedShort(ctx *cli.PSContext, allData []docker.ContainerSchema
 		return ml
 	})
 
-	privPortLenMax := ctx.GetIntFromCache("Printer::Ports::port_pub_length", func() int {
+	privPortLenMax := ctx.GetIntFromCache("Printer::Ports::port_priv_length", func() int {
 		ml := 0
 		for _, v1 := range allData {
 			for _, v2 := range v1.Ports {
@@ -349,7 +349,7 @@ func ColPortsPublishedShort(ctx *cli.PSContext, allData []docker.ContainerSchema
 		p2 := langext.StrPadLeft(strconv.Itoa(port.PrivatePort), " ", privPortLenMax)
 
 		if port.PublicPort != 0 {
-			str := fmt.Sprintf("%s -> %s", p1, p2)
+			str := fmt.Sprintf("%s->%s", p1, p2)
 			if _, ok := m[str]; !ok {
 				m[str] = true
 				r = append(r, str)
@@ -385,7 +385,7 @@ func ColPortsPublishedLong(ctx *cli.PSContext, allData []docker.ContainerSchema,
 		return ml
 	})
 
-	privPortLenMax := ctx.GetIntFromCache("Printer::Ports::port_pub_length", func() int {
+	privPortLenMax := ctx.GetIntFromCache("Printer::Ports::port_priv_length", func() int {
 		ml := 0
 		for _, v1 := range allData {
 			for _, v2 := range v1.Ports {
@@ -403,7 +403,7 @@ func ColPortsPublishedLong(ctx *cli.PSContext, allData []docker.ContainerSchema,
 		p2 := langext.StrPadLeft(strconv.Itoa(port.PrivatePort), " ", privPortLenMax)
 
 		if port.PublicPort != 0 {
-			str := fmt.Sprintf("%s:%s -> %s", p0, p1, p2)
+			str := fmt.Sprintf("%s:%s->%s", p0, p1, p2)
 			if _, ok := m[str]; !ok {
 				m[str] = true
 				r = append(r, str)
@@ -416,7 +416,7 @@ func ColPortsPublishedLong(ctx *cli.PSContext, allData []docker.ContainerSchema,
 
 func ColPortsNotPublished(ctx *cli.PSContext, allData []docker.ContainerSchema, cont *docker.ContainerSchema) []string {
 	if cont == nil {
-		return []string{"NOT PUBLISHED PORTS"}
+		return []string{"NOT XTERNAL PORTS"}
 	}
 
 	m := make(map[string]bool)
