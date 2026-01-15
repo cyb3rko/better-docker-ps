@@ -403,7 +403,7 @@ func ColPortsPublishedLong(ctx *cli.PSContext, allData []docker.ContainerSchema,
 		p2 := langext.StrPadLeft(strconv.Itoa(port.PrivatePort), " ", privPortLenMax)
 
 		if port.PublicPort != 0 {
-			str := fmt.Sprintf("%s:%s->%s", p0, p1, p2)
+			str := fmt.Sprintf("%s:%s->%s/%s", p0, p1, p2, port.Type)
 			if _, ok := m[str]; !ok {
 				m[str] = true
 				r = append(r, str)
@@ -416,7 +416,7 @@ func ColPortsPublishedLong(ctx *cli.PSContext, allData []docker.ContainerSchema,
 
 func ColPortsNotPublished(ctx *cli.PSContext, allData []docker.ContainerSchema, cont *docker.ContainerSchema) []string {
 	if cont == nil {
-		return []string{"NOT XTERNAL PORTS"}
+		return []string{"INTERNAL-ONLY PORTS"}
 	}
 
 	m := make(map[string]bool)
@@ -461,7 +461,7 @@ func ColSize(ctx *cli.PSContext, allData []docker.ContainerSchema, cont *docker.
 		return []string{}
 	}
 
-	return []string{fmt.Sprintf("%v (virt %v)", langext.StrPadRight(langext.FormatBytes(cont.SizeRw), " ", 11), langext.FormatBytes(cont.SizeRootFs))}
+	return []string{fmt.Sprintf("%v (virt %v)", langext.FormatBytes(cont.SizeRw), langext.FormatBytes(cont.SizeRootFs))}
 }
 
 func ColMounts(ctx *cli.PSContext, allData []docker.ContainerSchema, cont *docker.ContainerSchema) []string {
