@@ -6,15 +6,18 @@ import (
 	"better-docker-ps/printer"
 	"better-docker-ps/pserr"
 	"encoding/json"
+	"fmt"
+	"os"
+	"os/signal"
+	"slices"
+	"strings"
+	"syscall"
+	"time"
+
 	"git.blackforestbytes.com/BlackForestBytes/goext/langext"
 	"git.blackforestbytes.com/BlackForestBytes/goext/mathext"
 	"git.blackforestbytes.com/BlackForestBytes/goext/syncext"
 	"golang.org/x/term"
-	"os"
-	"os/signal"
-	"strings"
-	"syscall"
-	"time"
 )
 
 func Execute(ctx *cli.PSContext) error {
@@ -44,8 +47,8 @@ func Watch(ctx *cli.PSContext, d time.Duration) error {
 }
 
 func executeSingle(ctx *cli.PSContext, clear bool) error {
-	for _, fmt := range ctx.Opt.Format {
-		if strings.Contains(fmt, "{{.Size}}") {
+	for _, f := range ctx.Opt.Format {
+		if strings.Contains(f, "{{.Size}}") {
 			ctx.Opt.WithSize = true
 		}
 	}
@@ -63,12 +66,17 @@ func executeSingle(ctx *cli.PSContext, clear bool) error {
 		return pserr.DirectOutput.Wrap(err, "Failed to decode Docker API response")
 	}
 
+	enrichWithInspectData(ctx, data)
+
 	if len(ctx.Opt.SortColumns) > 0 {
 		data = doSort(ctx, data, ctx.Opt.SortColumns, ctx.Opt.SortDirection)
 	}
 
-	for i, v := range ctx.Opt.Format {
+	if ctx.Opt.Search != nil {
+		data = doSearch(ctx, data, *ctx.Opt.Search)
+	}
 
+	for i, v := range ctx.Opt.Format {
 		if clear {
 			ctx.ClearTerminal()
 		}
@@ -80,20 +88,75 @@ func executeSingle(ctx *cli.PSContext, clear bool) error {
 		if ok {
 			return nil
 		}
-
 	}
 
 	return pserr.DirectOutput.New("Missing format specification for output")
 }
 
+// enrichWithInspectData fetches additional per-container data from the container-inspect endpoint,
+// but only when a requested column actually needs it (currently only the User column).
+// The container-list endpoint does not return Config.User, so it has to be queried separately.
+func enrichWithInspectData(ctx *cli.PSContext, data []docker.ContainerSchema) {
+	if !needsInspectData(ctx) {
+		return
+	}
+
+	// inspect is not available when the data was loaded from an --input file
+	if ctx.Opt.Input != nil {
+		return
+	}
+
+	for i := range data {
+		insp, err := docker.InspectContainer(ctx, data[i].ID)
+		if err != nil {
+			ctx.PrintVerbose(fmt.Sprintf("Failed to inspect container '%s': %v", data[i].ID, err.Error()))
+			continue
+		}
+		data[i].Config = &insp.Config
+	}
+}
+
+func needsInspectData(ctx *cli.PSContext) bool {
+	for _, f := range ctx.Opt.Format {
+		if strings.Contains(f, ".User") || strings.Contains(f, ".Config") {
+			return true
+		}
+	}
+	return slices.Contains(ctx.Opt.SortColumns, "User")
+}
+
+func doSearch(ctx *cli.PSContext, data []docker.ContainerSchema, needle string) []docker.ContainerSchema {
+	needle = strings.ToLower(needle)
+
+	haystackFormat := ""
+	for _, f := range ctx.Opt.Format {
+		if strings.HasPrefix(f, "table ") {
+			haystackFormat = f
+			break
+		}
+	}
+
+	result := make([]docker.ContainerSchema, 0, len(data))
+	for _, cont := range data {
+		var hay strings.Builder
+		hay.WriteString(cont.ID + " " + strings.Join(cont.Names, " ") + " " + cont.Image + " " + cont.Command)
+		if haystackFormat != "" {
+			for _, fn := range parseTableDef(haystackFormat) {
+				hay.WriteString(" " + strings.Join(fn(ctx, data, &cont), " "))
+			}
+		} else if len(ctx.Opt.Format) > 0 {
+			hay.WriteString(" " + replaceSingleLineColumnData(ctx, data, cont, ctx.Opt.Format[0]))
+		}
+		if strings.Contains(strings.ToLower(hay.String()), needle) {
+			result = append(result, cont)
+		}
+	}
+	return result
+}
+
 func doSort(ctx *cli.PSContext, data []docker.ContainerSchema, skeys []string, sdirs []cli.SortDirection) []docker.ContainerSchema {
-
 	langext.SortSliceStable(data, func(v1, v2 docker.ContainerSchema) bool {
-
-		// return true if v1 < v2
-
 		for i := 0; i < len(skeys); i++ {
-
 			sfn, ok := getSortFun(skeys[i])
 			if !ok {
 				continue

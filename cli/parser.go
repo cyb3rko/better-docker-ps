@@ -3,17 +3,18 @@ package cli
 import (
 	"better-docker-ps/pserr"
 	"fmt"
-	"github.com/BurntSushi/toml"
-	"github.com/kirsle/configdir"
-	"git.blackforestbytes.com/BlackForestBytes/goext/timeext"
 	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
 
-	"github.com/joomcode/errorx"
+	"git.blackforestbytes.com/BlackForestBytes/goext/timeext"
+	"github.com/BurntSushi/toml"
+	"github.com/kirsle/configdir"
+
 	"git.blackforestbytes.com/BlackForestBytes/goext/langext"
+	"github.com/joomcode/errorx"
 )
 
 func ParseCommandline(columnKeys []string) (Options, error) {
@@ -22,6 +23,34 @@ func ParseCommandline(columnKeys []string) (Options, error) {
 		return Options{}, errorx.Decorate(err, "failed to parse commandline")
 	}
 	return o, nil
+}
+
+func findConfigFile() (string, []byte, bool) {
+	candidates := make([]string, 0, 3)
+
+	candidates = append(candidates, filepath.Join(configdir.LocalConfig(), "dops.conf"))
+
+	if xdg := os.Getenv("XDG_CONFIG_HOME"); xdg != "" {
+		candidates = append(candidates, filepath.Join(xdg, "dops.conf"))
+	}
+
+	if home, err := os.UserHomeDir(); err == nil {
+		candidates = append(candidates, filepath.Join(home, ".config", "dops.conf"))
+	}
+
+	seen := make(map[string]bool, len(candidates))
+	for _, p := range candidates {
+		if seen[p] {
+			continue
+		}
+		seen[p] = true
+
+		if v, err := os.ReadFile(p); err == nil {
+			return p, v, true
+		}
+	}
+
+	return "", nil, false
 }
 
 func parseCommandlineInternal(columnKeys []string) (Options, error) {
@@ -104,19 +133,16 @@ func parseCommandlineInternal(columnKeys []string) (Options, error) {
 	// Process common options
 
 	opt := DefaultCLIOptions()
+	confPath, confData, confFound := findConfigFile()
 
-	confPath := filepath.Join(configdir.LocalConfig(), "dops.conf")
-
-	if v, err := os.ReadFile(confPath); err == nil {
-
+	if confFound {
 		tomldata := make(map[string]any)
-		_, err = toml.Decode(string(v), &tomldata)
+		_, err := toml.Decode(string(confData), &tomldata)
 		if err != nil {
 			return Options{}, pserr.DirectOutput.New("Failed to parse config file '" + confPath + "': " + err.Error())
 		}
 
 		for tk, tvany := range tomldata {
-
 			tv := fmt.Sprintf("%v", tvany)
 			var tvarr []string = nil
 			if varr1, ok := tvany.([]string); ok {
@@ -171,7 +197,7 @@ func parseCommandlineInternal(columnKeys []string) (Options, error) {
 						return Options{}, pserr.DirectOutput.New("Failed to parse config file '" + confPath + "': Filter value must have a key and a value (a=b): " + elem)
 					}
 					if opt.Filter == nil {
-						_v := make(map[string][]string) 
+						_v := make(map[string][]string)
 						opt.Filter = &_v
 					}
 					filter := *opt.Filter
@@ -179,6 +205,8 @@ func parseCommandlineInternal(columnKeys []string) (Options, error) {
 
 					opt.Filter = &filter
 				}
+			} else if tk == "search" {
+				opt.Search = langext.Ptr(tv)
 			} else if tk == "format" {
 				for _, elem := range tvarr {
 					if opt.DefaultFormat {
@@ -253,6 +281,7 @@ func parseCommandlineInternal(columnKeys []string) (Options, error) {
 		}
 	}
 
+	cliFormatSeen := false
 	for _, arg := range allOptionArguments {
 
 		if (arg.Key == "h" || arg.Key == "help") && arg.Value == nil {
@@ -335,13 +364,13 @@ func parseCommandlineInternal(columnKeys []string) (Options, error) {
 			continue
 		}
 
-		if (arg.Key == "filter") && arg.Value != nil {
+		if (arg.Key == "filter" || arg.Key == "f") && arg.Value != nil {
 			spl := strings.SplitN(*arg.Value, "=", 2)
 			if len(spl) != 2 {
 				return Options{}, pserr.DirectOutput.New("Filter argument must have a key and a value (a=b): " + arg.Key)
 			}
 			if opt.Filter == nil {
-				_v := make(map[string][]string) 
+				_v := make(map[string][]string)
 				opt.Filter = &_v
 			}
 			filter := *opt.Filter
@@ -354,12 +383,18 @@ func parseCommandlineInternal(columnKeys []string) (Options, error) {
 			continue
 		}
 
+		if (arg.Key == "search" || arg.Key == "g") && arg.Value != nil {
+			opt.Search = langext.Ptr(*arg.Value)
+			continue
+		}
+
 		if (arg.Key == "format") && arg.Value != nil {
-			if opt.DefaultFormat {
+			if opt.DefaultFormat || !cliFormatSeen {
 				opt.Format = make([]string, 0)
 			}
 			opt.Format = append(opt.Format, *arg.Value)
 			opt.DefaultFormat = false
+			cliFormatSeen = true
 			continue
 		}
 
@@ -438,11 +473,24 @@ func parseCommandlineInternal(columnKeys []string) (Options, error) {
 		return Options{}, pserr.DirectOutput.New(fmt.Sprintf("Must specify the same number of values in --sort and --sort-direction ( %d <> %d )", len(opt.SortDirection), len(opt.SortColumns)))
 	}
 
-	for _, colkey := range opt.SortColumns {
-		if !langext.InArray(colkey, columnKeys) {
+	for i, colkey := range opt.SortColumns {
+		canonical, ok := matchColumnKey(colkey, columnKeys)
+		if !ok {
 			return Options{}, pserr.DirectOutput.New(fmt.Sprintf("Unknown column : '%s' in --sort", colkey))
 		}
+		opt.SortColumns[i] = canonical // normalize to the canonical column-key casing
 	}
 
 	return opt, nil
+}
+
+func matchColumnKey(colkey string, columnKeys []string) (string, bool) {
+	norm := func(v string) string { return strings.ToUpper(strings.ReplaceAll(v, " ", "")) }
+	needle := norm(colkey)
+	for _, ck := range columnKeys {
+		if norm(ck) == needle {
+			return ck, true
+		}
+	}
+	return "", false
 }

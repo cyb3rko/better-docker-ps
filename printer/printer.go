@@ -3,9 +3,10 @@ package printer
 import (
 	"better-docker-ps/cli"
 	"better-docker-ps/docker"
+	"strings"
+
 	"git.blackforestbytes.com/BlackForestBytes/goext/mathext"
 	"git.blackforestbytes.com/BlackForestBytes/goext/termext"
-	"strings"
 )
 
 type ColFun = func(ctx *cli.PSContext, allData []docker.ContainerSchema, cont *docker.ContainerSchema) []string
@@ -44,6 +45,10 @@ func Width(ctx *cli.PSContext, data []docker.ContainerSchema, cols []ColFun) int
 			cells = append(cells, row)
 		}
 
+	}
+
+	if len(cells) == 0 {
+		return 0
 	}
 
 	lens := make([]int, len(cells[0]))
@@ -96,6 +101,10 @@ func Print(ctx *cli.PSContext, data []docker.ContainerSchema, cols []ColFun) {
 			cells = append(cells, row)
 		}
 
+	}
+
+	if len(cells) == 0 {
+		return
 	}
 
 	lens := make([]int, len(cells[0]))
