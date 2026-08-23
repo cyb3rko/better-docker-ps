@@ -2,6 +2,11 @@ build:
 	go generate ./...
 	CGO_ENABLED=0 go build -o _out/dops ./cmd/dops
 
+install:
+	make clean
+	make build
+	sudo cp ./_out/dops /usr/local/bin
+
 run: build
 	./_out/dops
 
